@@ -1,0 +1,6 @@
+.vercel
+
+# Secrets — never commit real Supabase/Paystack keys.
+.env
+.env.local
+.env.*.local
