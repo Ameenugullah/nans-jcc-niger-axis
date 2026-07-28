@@ -91,10 +91,17 @@ export default function EntryDetailPage() {
         </Alert>
       )}
 
+      {entry.paymentStatus !== 'paid' && (
+        <Alert kind="error" title="Payment not confirmed">
+          This entry's payment status is "{entry.paymentStatus}", not "paid". Approving is
+          disabled until Paystack confirms payment.
+        </Alert>
+      )}
+
       <div className="flex flex-wrap gap-3">
         <Button
           variant="solid"
-          disabled={pendingAction !== null || currentStatus === 'approved'}
+          disabled={pendingAction !== null || currentStatus === 'approved' || entry.paymentStatus !== 'paid'}
           onClick={() => act('approved')}
         >
           {pendingAction === 'approved' ? 'Approving…' : 'Approve'}

@@ -133,8 +133,15 @@ export async function listEntries(params = {}) {
     })
 
   if (search.trim()) {
-    const q = search.trim()
-    query = query.or(`institution_name.ilike.%${q}%,contact_name.ilike.%${q}%`)
+    // PostgREST's or() filter string treats commas/parentheses as syntax
+    // (condition separators/grouping) — a search value containing either
+    // breaks the query unless wrapped in double quotes, with any literal
+    // backslash/double-quote in the value itself escaped first. Several
+    // real institution names in this dataset contain commas (e.g.
+    // "Federal University of Technology, Minna"), so this isn't a
+    // theoretical edge case — searching part of one would 400 without this.
+    const escaped = search.trim().replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+    query = query.or(`institution_name.ilike."%${escaped}%",contact_name.ilike."%${escaped}%"`)
   }
   if (status) query = query.eq('status', status)
 

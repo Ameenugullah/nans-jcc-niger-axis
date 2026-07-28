@@ -1,0 +1,10 @@
+# paystack-webhook is called directly by Paystack's servers, which will
+# never send a Supabase auth header (they only know about their own
+# x-paystack-signature scheme) — Supabase's platform gateway rejects
+# unauthenticated requests by default, before the function's own code (and
+# its HMAC signature check, which is the real gate here) ever runs.
+# Disabling platform JWT verification for this one function is what makes
+# it reachable at all; it does not weaken security, since the function
+# independently verifies the Paystack signature before trusting anything.
+[functions.paystack-webhook]
+verify_jwt = false

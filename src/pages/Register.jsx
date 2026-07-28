@@ -118,6 +118,12 @@ export default function Register() {
   // a lost response) can never create a second full duplicate registration
   // — the backend dedupes on this key, not on payload contents.
   const [idempotencyKey, setIdempotencyKey] = useState(null)
+  // Reaching the Paystack callback URL proves nothing on its own — Paystack
+  // redirects back on failure/cancellation the same way it does on success.
+  // This only ever becomes true after a server-side verify-payment call
+  // confirms the transaction actually succeeded; nothing advances to the
+  // rosters phase or is treated as a valid session without it.
+  const [paymentVerified, setPaymentVerified] = useState(false)
 
   // ── Payment phase state ──────────────────────────────────────────
   const [values, setValues] = useState({
@@ -209,21 +215,31 @@ export default function Register() {
   const sackPlayersRef = useRef(sackPlayers)
   sackPlayersRef.current = sackPlayers
 
-  // ── Restore an in-progress draft, if one exists ──────────────────
-  // sessionStorage survives the round trip to Paystack's hosted checkout
-  // and back (it's scoped to the tab/origin, not cleared by navigating
-  // through another origin), so the normal getActiveRef() path already
-  // covers "returned from Paystack" in the common case. The `?reference=`
-  // URL fallback only matters if that storage was somehow lost (different
-  // browser/tab, storage cleared) — the payment reference is still good,
-  // so the user re-enters rosters rather than being made to pay again.
+  // ── Resume an in-progress session, or verify one just returning ──
+  // from Paystack. These are two different situations:
+  //
+  //  - A `?reference=`/`?trxref=` in the URL means we just landed back from
+  //    Paystack's hosted checkout. Paystack redirects to the callback URL
+  //    on failure and cancellation exactly the same way it does on success
+  //    (their own docs say so explicitly) — so this alone proves nothing.
+  //    It must be verified server-side before anything advances.
+  //  - No URL param, but a stored active reference, means we're resuming a
+  //    session that was already verified in a previous visit — safe to
+  //    restore directly, gated on the draft's own `verified` flag rather
+  //    than merely existing (an abandoned payment attempt also leaves a
+  //    stored reference behind, and that must never be trusted).
   useEffect(() => {
-    const urlRef = new URLSearchParams(window.location.search).get('reference')
-    const ref = getActiveRef() || urlRef
-    if (!ref) return
+    const params = new URLSearchParams(window.location.search)
+    const urlRef = params.get('reference') || params.get('trxref')
 
-    const draft = loadDraft(ref)
-    if (draft) {
+    const cleanUrl = () => {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('reference')
+      url.searchParams.delete('trxref')
+      window.history.replaceState({}, '', url)
+    }
+
+    const restoreFromDraft = (draft) => {
       setValues(draft.values)
       setExpanded(draft.expanded)
       // draft.skipped may be absent on a draft saved before categories
@@ -239,21 +255,64 @@ export default function Register() {
         official: stripOfficial(draft.basketball.official),
       })
       sackOfficialDispatch({ type: 'restore', official: stripOfficial(draft.sackRace.official) })
-    } else if (urlRef) {
-      setIdempotencyKey(crypto.randomUUID())
-    } else {
+    }
+
+    if (urlRef) {
+      setPhase('verifying')
+      ;(async () => {
+        let verified = false
+        try {
+          const { data, error } = await supabase.functions.invoke('verify-payment', {
+            body: { reference: urlRef },
+          })
+          verified = !error && data?.verified === true
+        } catch {
+          verified = false
+        }
+
+        cleanUrl()
+        const draft = loadDraft(urlRef)
+
+        if (!verified) {
+          // Do not advance, do not show a reference, do not treat this as
+          // a valid session — only the institution/contact values (if any
+          // were saved) are worth keeping, so the applicant isn't made to
+          // retype them before trying payment again.
+          if (draft?.values) setValues(draft.values)
+          setPaymentError('Payment was not completed. Please try again below.')
+          setPhase('payment')
+          return
+        }
+
+        if (draft) restoreFromDraft(draft)
+        else setIdempotencyKey(crypto.randomUUID())
+
+        setPaymentVerified(true)
+        setPaymentRef(urlRef)
+        setActiveRef(urlRef)
+        setPhase('rosters')
+      })()
       return
     }
 
+    const ref = getActiveRef()
+    if (!ref) return
+    const draft = loadDraft(ref)
+    // A stored reference with no `verified` flag is an abandoned or never-
+    // confirmed attempt (e.g. the Paystack tab was closed without ever
+    // returning) — never resume straight into the rosters phase from that.
+    // Still worth restoring the institution/contact fields so a retry
+    // doesn't mean retyping them, same courtesy as the failed-payment path.
+    if (!draft?.verified) {
+      if (draft?.values) setValues(draft.values)
+      return
+    }
+
+    restoreFromDraft(draft)
+    setPaymentVerified(true)
     setPaymentRef(ref)
     setActiveRef(ref)
     setPhase('rosters')
-
-    if (urlRef) {
-      const url = new URL(window.location.href)
-      url.searchParams.delete('reference')
-      window.history.replaceState({}, '', url)
-    }
   }, [])
 
   const buildDraft = useCallback(
@@ -262,6 +321,7 @@ export default function Register() {
       expanded,
       skipped,
       idempotencyKey,
+      verified: paymentVerified,
       football: { players: footballPlayers.map(stripPlayer), official: stripOfficial(footballOfficial) },
       basketball: {
         players: basketballPlayers.map(stripPlayer),
@@ -274,6 +334,7 @@ export default function Register() {
       expanded,
       skipped,
       idempotencyKey,
+      paymentVerified,
       footballPlayers,
       basketballPlayers,
       sackPlayers,
@@ -326,7 +387,7 @@ export default function Register() {
       // The fee lives server-side in `settings` — this call never sends an
       // amount, so nothing here can set its own price.
       const { data, error } = await supabase.functions.invoke('initialise-payment', {
-        body: { contactEmail: values.contactEmail },
+        body: { contactEmail: values.contactEmail, callbackOrigin: window.location.origin },
       })
       if (error) throw error
 
@@ -555,6 +616,17 @@ export default function Register() {
     football: footballPlayers.length,
     basketball: basketballPlayers.length,
     sackRace: sackPlayers.length,
+  }
+
+  if (phase === 'verifying') {
+    return (
+      <div className="grid min-h-screen place-items-center bg-chalk px-5">
+        <div className="text-center">
+          <Spinner label="Confirming your payment" />
+          <p className="mt-4 text-sm text-muted">Confirming your payment — this only takes a moment.</p>
+        </div>
+      </div>
+    )
   }
 
   if (phase === 'payment') {

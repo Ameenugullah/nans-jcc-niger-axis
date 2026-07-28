@@ -11,6 +11,16 @@ const PAYSTACK_SECRET_KEY = Deno.env.get('PAYSTACK_SECRET_KEY')!
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
+// Explicit allowlist rather than trusting whatever origin the client sends —
+// callback_url only affects where the paying user's own browser lands
+// afterward, not access control, but an unvalidated origin here would still
+// let a crafted request redirect a real payment reference to an attacker's
+// domain. Add new deployment URLs here as they appear.
+const ALLOWED_ORIGINS = [
+  'http://localhost:5173',
+  'https://nans-jcc-niger-axis.vercel.app',
+]
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -25,6 +35,9 @@ Deno.serve(async (req) => {
     if (!contactEmail) {
       return jsonResponse({ error: 'contactEmail is required' }, 400)
     }
+
+    const requestedOrigin = typeof body.callbackOrigin === 'string' ? body.callbackOrigin : ''
+    const origin = ALLOWED_ORIGINS.includes(requestedOrigin) ? requestedOrigin : ALLOWED_ORIGINS[0]
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
@@ -50,6 +63,11 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         email: contactEmail,
         amount: amountKobo,
+        // Explicit rather than relying on whatever's configured in the
+        // Paystack dashboard — that setting is easy to leave unset or
+        // pointed at the wrong environment, and the frontend needs to know
+        // exactly what URL/params it's getting back on.
+        callback_url: `${origin}/register`,
       }),
     })
 
