@@ -39,10 +39,13 @@ function validatePayload(body: any): string | null {
   }
 
   const rosters = body.rosters ?? {}
-  for (const key of CATEGORY_KEYS) {
-    const roster = rosters[key]
-    if (!roster) return `${key} roster is required`
+  const presentKeys = CATEGORY_KEYS.filter((key) => rosters[key])
+  if (presentKeys.length === 0) {
+    return 'Enter at least one category before submitting.'
+  }
 
+  for (const key of presentKeys) {
+    const roster = rosters[key]
     const official = roster.official ?? {}
     if (!nonEmpty(official.name)) return `${key} official name is required`
     if (!nonEmpty(official.role)) return `${key} official role is required`
@@ -75,6 +78,7 @@ function toRpcPayload(body: any) {
   const rosters: Record<string, unknown> = {}
   for (const key of CATEGORY_KEYS) {
     const roster = body.rosters[key]
+    if (!roster) continue // category is optional — omit it entirely, not just empty
     rosters[key] = {
       official: {
         name: roster.official.name.trim(),

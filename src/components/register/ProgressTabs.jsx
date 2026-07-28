@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
  * questions once a completed category can be re-opened to edit without
  * collapsing the one currently being filled in.
  */
-export default function ProgressTabs({ categories, sectionRefs, completeMap, countsMap }) {
+export default function ProgressTabs({ categories, sectionRefs, completeMap, countsMap, skippedMap }) {
   const [activeKey, setActiveKey] = useState(categories[0].key)
 
   useEffect(() => {
@@ -38,7 +38,8 @@ export default function ProgressTabs({ categories, sectionRefs, completeMap, cou
       <div className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-5 py-3 sm:px-8">
         {categories.map((c) => {
           const isActive = c.key === activeKey
-          const isComplete = completeMap[c.key]
+          const isSkipped = skippedMap?.[c.key]
+          const isComplete = !isSkipped && completeMap[c.key]
           return (
             <div
               key={c.key}
@@ -50,7 +51,7 @@ export default function ProgressTabs({ categories, sectionRefs, completeMap, cou
               {isComplete && <span aria-hidden="true">✓</span>}
               {c.label}
               <span className="text-[11px] font-normal opacity-80">
-                {countsMap[c.key]}/{c.max}
+                {isSkipped ? 'Skipped' : `${countsMap[c.key]}/${c.max}`}
               </span>
             </div>
           )

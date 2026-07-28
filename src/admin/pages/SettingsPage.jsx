@@ -95,7 +95,7 @@ export default function SettingsPage() {
       {savedPatch && (
         <div role="status">
           <Alert kind="success" title="Saved">
-            While mocked, nothing is written to a file — this is the JSON that would be sent:
+            Settings updated. Current values:
           </Alert>
           <pre className="mt-3 overflow-x-auto rounded-sm border border-line bg-chalk p-4 text-[12px] text-ink">
             {JSON.stringify(savedPatch, null, 2)}

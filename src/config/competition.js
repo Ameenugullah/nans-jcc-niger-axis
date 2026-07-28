@@ -27,7 +27,7 @@ export const competition = {
   hostInstitution: '',
   format: '',                 // e.g. 'Group stage into knockout'
   institutionCap: '',         // e.g. '16 institutions'
-  entryFee: '',               // e.g. 'NGN 5,000 per institution'
+  entryFee: 'NGN 45,200 per institution',
 }
 
 /**
@@ -92,7 +92,7 @@ export const eligibility = [
   },
   {
     title: 'One entry per institution',
-    body: 'Each institution submits a single entry covering all three categories — football, basketball and sack race.',
+    body: 'Each institution submits a single entry and chooses any of the three categories — football, basketball and sack race.',
     verified: true,
   },
   {
@@ -112,7 +112,7 @@ export const registrationSteps = [
   {
     n: 1,
     title: 'Institution & payment',
-    body: 'Tell us which institution you represent, add a contact, and complete the one payment that covers all three categories.',
+    body: 'Tell us which institution you represent, add a contact, and pay once for access to all three categories.',
   },
   {
     n: 2,

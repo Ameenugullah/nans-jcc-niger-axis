@@ -65,8 +65,10 @@ function categoryComplete(players, official, category) {
   return true
 }
 
-/** Touches + validates every field of a category, dispatching the results so errors render, and returns whether it was already valid. */
-function touchAndValidateCategory(players, dispatch, official, officialDispatch, category) {
+/** Touches + validates every field of a category, dispatching the results so errors render, and returns whether it was already valid. A skipped category is never validated — it can't block Continue/Submit. */
+function touchAndValidateCategory(players, dispatch, official, officialDispatch, category, isSkipped) {
+  if (isSkipped) return true
+
   let valid = true
 
   players.forEach((p) => {
@@ -180,6 +182,10 @@ export default function Register() {
   )
 
   const [expanded, setExpanded] = useState({ football: true, basketball: false, sackRace: false })
+  // Categories are optional — an institution can pay once and enter as few
+  // as one. Skipping a category never clears its data, only excludes it
+  // from validation and from the final submission payload.
+  const [skipped, setSkipped] = useState({ football: false, basketball: false, sackRace: false })
   const [problems, setProblems] = useState([])
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -220,6 +226,9 @@ export default function Register() {
     if (draft) {
       setValues(draft.values)
       setExpanded(draft.expanded)
+      // draft.skipped may be absent on a draft saved before categories
+      // became optional — default to nothing skipped rather than crash.
+      setSkipped(draft.skipped || { football: false, basketball: false, sackRace: false })
       setIdempotencyKey(draft.idempotencyKey)
       footballDispatch({ type: 'restore', players: draft.football.players.map(stripPlayer) })
       basketballDispatch({ type: 'restore', players: draft.basketball.players.map(stripPlayer) })
@@ -251,6 +260,7 @@ export default function Register() {
     () => ({
       values,
       expanded,
+      skipped,
       idempotencyKey,
       football: { players: footballPlayers.map(stripPlayer), official: stripOfficial(footballOfficial) },
       basketball: {
@@ -262,6 +272,7 @@ export default function Register() {
     [
       values,
       expanded,
+      skipped,
       idempotencyKey,
       footballPlayers,
       basketballPlayers,
@@ -336,6 +347,7 @@ export default function Register() {
   }
 
   const toggleExpand = (key) => setExpanded((prev) => ({ ...prev, [key]: !prev[key] }))
+  const toggleSkip = (key) => setSkipped((prev) => ({ ...prev, [key]: !prev[key] }))
 
   const requestRemoveFootball = useCallback((player) => {
     const index = footballPlayersRef.current.findIndex((p) => p.id === player.id)
@@ -409,9 +421,22 @@ export default function Register() {
 
   const attemptSubmit = async () => {
     setSubmitError('')
+
+    if (categories.every((cat) => skipped[cat.key])) {
+      setSubmitError('Enter at least one category before submitting.')
+      return
+    }
+
     const results = categories.map((cat) => {
       const c = categoryMap[cat.key]
-      const valid = touchAndValidateCategory(c.players, c.dispatch, c.official, c.officialDispatch, cat)
+      const valid = touchAndValidateCategory(
+        c.players,
+        c.dispatch,
+        c.official,
+        c.officialDispatch,
+        cat,
+        skipped[cat.key],
+      )
       return { key: cat.key, valid }
     })
     const invalid = results.filter((r) => !r.valid)
@@ -442,6 +467,15 @@ export default function Register() {
         })),
       })
 
+      const rosters = {}
+      const counts = {}
+      categories.forEach((cat) => {
+        if (skipped[cat.key]) return
+        const c = categoryMap[cat.key]
+        rosters[cat.key] = rosterPayload(c.players, c.official)
+        counts[cat.key] = c.players.length
+      })
+
       const { data, error } = await supabase.functions.invoke('submit-entry', {
         body: {
           institution: {
@@ -456,11 +490,7 @@ export default function Register() {
           },
           paymentReference: paymentRef,
           idempotencyKey,
-          rosters: {
-            football: rosterPayload(footballPlayers, footballOfficial),
-            basketball: rosterPayload(basketballPlayers, basketballOfficial),
-            sackRace: rosterPayload(sackPlayers, sackOfficial),
-          },
+          rosters,
         },
       })
       if (error) throw error
@@ -474,11 +504,7 @@ export default function Register() {
           contactEmail: values.contactEmail,
           entryReference: data.reference,
           paymentReference: paymentRef,
-          counts: {
-            football: footballPlayers.length,
-            basketball: basketballPlayers.length,
-            sackRace: sackPlayers.length,
-          },
+          counts,
         },
       })
     } catch (err) {
@@ -489,7 +515,14 @@ export default function Register() {
 
   const handleContinue = (categoryKey) => {
     const c = categoryMap[categoryKey]
-    const valid = touchAndValidateCategory(c.players, c.dispatch, c.official, c.officialDispatch, c.category)
+    const valid = touchAndValidateCategory(
+      c.players,
+      c.dispatch,
+      c.official,
+      c.officialDispatch,
+      c.category,
+      skipped[categoryKey],
+    )
     if (!valid) {
       scrollToSection(categoryKey)
       return
@@ -536,8 +569,8 @@ export default function Register() {
               Register your institution
             </h1>
             <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-muted">
-              One payment covers football, basketball and sack race. You'll add
-              each roster right after paying.
+              One payment covers football, basketball and sack race — enter
+              any or all of them. You'll choose right after paying.
             </p>
           </Container>
         </div>
@@ -652,7 +685,7 @@ export default function Register() {
                 Payment
               </h2>
               <p className="mt-2 text-sm text-muted">
-                One payment covers all three categories. Amount:{' '}
+                One payment lets you enter any of the three categories. Amount:{' '}
                 <Pending>{competition.entryFee}</Pending>
               </p>
             </div>
@@ -676,6 +709,7 @@ export default function Register() {
         sectionRefs={sectionRefs}
         completeMap={completeMap}
         countsMap={countsMap}
+        skippedMap={skipped}
       />
 
       <Container className="pt-8">
@@ -687,8 +721,9 @@ export default function Register() {
             Add your rosters
           </h1>
           <p className="mt-2 text-sm text-muted">
-            Payment reference <span className="font-semibold text-ink">{paymentRef}</span>. All
-            three categories are required before you can submit.
+            Payment reference <span className="font-semibold text-ink">{paymentRef}</span>. Enter
+            at least one category, and complete every category you choose to
+            enter, before you can submit.
           </p>
         </div>
 
@@ -720,6 +755,8 @@ export default function Register() {
             isLast={false}
             nextLabel={basketballCat.label}
             complete={completeMap.football}
+            skipped={skipped.football}
+            onToggleSkip={() => toggleSkip('football')}
           />
           <CategorySection
             category={basketballCat}
@@ -736,6 +773,8 @@ export default function Register() {
             isLast={false}
             nextLabel={sackRaceCat.label}
             complete={completeMap.basketball}
+            skipped={skipped.basketball}
+            onToggleSkip={() => toggleSkip('basketball')}
           />
           <CategorySection
             category={sackRaceCat}
@@ -751,6 +790,8 @@ export default function Register() {
             onContinue={() => handleContinue('sackRace')}
             isLast
             complete={completeMap.sackRace}
+            skipped={skipped.sackRace}
+            onToggleSkip={() => toggleSkip('sackRace')}
           />
         </div>
 

@@ -228,7 +228,7 @@ export function CtaBand() {
         <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-white/75">
           Entries are open to tertiary institutions across Niger State. One
           payment covers football, basketball and sack race — put your
-          institution forward across all three.
+          institution forward in any or all of them.
         </p>
         <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
           <Button to="/register" size="lg">

@@ -8,7 +8,13 @@ export default function RegistrationSuccess() {
   if (!state?.entryReference) return <Navigate to="/register" replace />
 
   const { entryReference, paymentReference, institution, contactName, contactEmail, counts } = state
-  const totalParticipants = categories.reduce((sum, c) => sum + (counts[c.key] || 0), 0)
+  const enteredCategories = categories.filter((c) => counts[c.key] != null)
+  const totalParticipants = enteredCategories.reduce((sum, c) => sum + (counts[c.key] || 0), 0)
+  const categoryList = enteredCategories.map((c) => c.label.toLowerCase())
+  const categorySummary =
+    categoryList.length <= 1
+      ? categoryList[0]
+      : `${categoryList.slice(0, -1).join(', ')} and ${categoryList[categoryList.length - 1]}`
 
   return (
     <div className="bg-chalk py-16 sm:py-20">
@@ -28,9 +34,8 @@ export default function RegistrationSuccess() {
             Entry received
           </h1>
           <p className="mt-3 text-[17px] leading-relaxed text-muted">
-            Your institution has been entered across all three categories. Keep
-            the reference below — quote it in any correspondence about this
-            entry.
+            Your institution has been entered for {categorySummary}. Keep the
+            reference below — quote it in any correspondence about this entry.
           </p>
 
           <div className="mt-8 rounded-sm border border-pine-800 bg-pine-800 px-5 py-4">
@@ -48,7 +53,7 @@ export default function RegistrationSuccess() {
               ['Contact', contactName],
               ['Confirmation sent to', contactEmail],
               ['Payment reference', paymentReference],
-              ...categories.map((c) => [`${c.label} participants`, counts[c.key]]),
+              ...enteredCategories.map((c) => [`${c.label} participants`, counts[c.key]]),
               ['Total participants', totalParticipants],
             ].map(([k, v]) => (
               <div key={k} className="flex items-baseline gap-6 py-3.5">

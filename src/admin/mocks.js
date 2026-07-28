@@ -91,6 +91,13 @@ function buildPlayers(entryIndex, categoryIndex, category, squadSize) {
 function buildRosters(entryIndex) {
   const rosters = {}
   categories.forEach((category, categoryIndex) => {
+    // Categories are optional — a few mock entries are deliberately partial
+    // so the admin "Not entered for this category" branch has something to
+    // render in dev without needing a live partial submission.
+    const everyFifthSkipsSackRace = entryIndex % 5 === 4 && categoryIndex === 2
+    const everyNinthIsFootballOnly = entryIndex % 9 === 8 && categoryIndex >= 1
+    if (everyFifthSkipsSackRace || everyNinthIsFootballOnly) return
+
     const span = category.max - category.min
     const squadSize =
       category.min + (span === 0 ? 0 : (entryIndex + categoryIndex * 2) % (span + 1))

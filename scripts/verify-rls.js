@@ -8,6 +8,7 @@
 // the same vars the frontend uses, loaded from .env via --env-file.)
 
 import { createClient } from '@supabase/supabase-js'
+import ws from 'ws'
 
 const url = process.env.VITE_SUPABASE_URL
 const anonKey = process.env.VITE_SUPABASE_ANON_KEY
@@ -18,7 +19,10 @@ if (!url || !anonKey) {
   process.exit(1)
 }
 
-const supabase = createClient(url, anonKey)
+// Node <22 has no native WebSocket global, which the client's realtime
+// module requires at construction time even though this script never
+// subscribes to anything — supplying `ws` here is the documented fix.
+const supabase = createClient(url, anonKey, { realtime: { transport: ws } })
 
 let failures = 0
 
@@ -70,7 +74,15 @@ async function main() {
   }
 
   {
-    const { data, error } = await supabase.from('entries').delete().select()
+    // A scoped delete (even against a uuid that doesn't exist) — PostgREST
+    // rejects any DELETE with no filter at all regardless of permissions,
+    // so an unscoped call here would "pass" for the wrong reason and not
+    // actually exercise the grant/RLS check.
+    const { data, error } = await supabase
+      .from('entries')
+      .delete()
+      .eq('id', '00000000-0000-0000-0000-000000000000')
+      .select()
     const blocked = Boolean(error) || !data || data.length === 0
     report('anon DELETE FROM entries is blocked', blocked, error?.message)
   }

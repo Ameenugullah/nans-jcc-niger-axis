@@ -163,6 +163,21 @@ export default function EntryDetailPage() {
 
       {categories.map((category) => {
         const roster = entry.rosters[category.key]
+
+        if (!roster) {
+          return (
+            <section
+              key={category.key}
+              className="rounded-sm border border-dashed border-line bg-white p-5"
+            >
+              <h2 className="font-display text-[13px] font-bold uppercase tracking-[0.1em] text-muted">
+                {category.label}
+              </h2>
+              <p className="mt-2 text-sm text-muted">Not entered for this category.</p>
+            </section>
+          )
+        }
+
         return (
           <section key={category.key} className="rounded-sm border border-line bg-white">
             <div className="border-b border-line px-5 py-3">

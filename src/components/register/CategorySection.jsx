@@ -25,6 +25,8 @@ export default function CategorySection({
   isLast,
   nextLabel,
   complete,
+  skipped,
+  onToggleSkip,
 }) {
   const count = players.length
   const isFixed = category.min === category.max
@@ -48,10 +50,12 @@ export default function CategorySection({
             {category.label}
           </h2>
           <p className="mt-0.5 text-[13px] text-muted">
-            {isFixed
-              ? `${count} of ${category.max} added`
-              : `${count} of ${category.max} added · minimum ${category.min}`}
-            {complete && <span className="ml-2 font-semibold text-pine-700">✓ Ready</span>}
+            {skipped
+              ? 'Not entering this category'
+              : isFixed
+                ? `${count} of ${category.max} added`
+                : `${count} of ${category.max} added · minimum ${category.min}`}
+            {!skipped && complete && <span className="ml-2 font-semibold text-pine-700">✓ Ready</span>}
           </p>
         </div>
         <svg
@@ -74,51 +78,69 @@ export default function CategorySection({
 
       {expanded && (
         <div className="border-t border-line px-5 py-5">
-          <h3 className="font-display text-[13px] font-bold uppercase tracking-[0.1em] text-muted">
-            {category.label} official
-          </h3>
-          <div className="mt-3">
-            <OfficialFields
-              official={official}
-              dispatch={officialDispatch}
-              officialRoles={category.officialRoles}
-              categoryLabel={category.label}
+          <label className="flex min-h-11 items-center gap-2.5 text-[14px] font-semibold text-ink">
+            <input
+              type="checkbox"
+              checked={!skipped}
+              onChange={onToggleSkip}
+              className="h-5 w-5 shrink-0 rounded-sm border-line text-pine-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine-600/40"
             />
-          </div>
+            Entering {category.label}
+          </label>
 
-          <h3 className="mt-6 font-display text-[13px] font-bold uppercase tracking-[0.1em] text-muted">
-            Participants
-          </h3>
+          {skipped ? (
+            <p className="mt-3 text-sm text-muted">
+              You're not entering {category.label}. Check the box above if you change your mind.
+            </p>
+          ) : (
+            <>
+              <h3 className="mt-5 font-display text-[13px] font-bold uppercase tracking-[0.1em] text-muted">
+                {category.label} official
+              </h3>
+              <div className="mt-3">
+                <OfficialFields
+                  official={official}
+                  dispatch={officialDispatch}
+                  officialRoles={category.officialRoles}
+                  categoryLabel={category.label}
+                />
+              </div>
 
-          <ul className="mt-3 space-y-4 pb-24">
-            {players.map((p) => (
-              <RosterRow
-                key={p.id}
-                player={p}
-                dispatch={dispatch}
-                positions={category.positions}
-                disableRemove={disableRemove}
-                onRemoveRequest={onRemoveRequest}
-              />
-            ))}
-          </ul>
+              <h3 className="mt-6 font-display text-[13px] font-bold uppercase tracking-[0.1em] text-muted">
+                Participants
+              </h3>
 
-          {canAdd && (
-            <div
-              className="sticky bottom-4 z-10 flex justify-center"
-              style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-            >
-              <button
-                type="button"
-                onClick={onAdd}
-                className="min-h-11 rounded-sm border border-pine-800 bg-white px-5 font-display text-[13px] font-semibold text-pine-800 shadow-md transition-colors hover:bg-chalk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine-600/40"
-              >
-                + Add participant
-              </button>
-            </div>
+              <ul className="mt-3 space-y-4 pb-24">
+                {players.map((p) => (
+                  <RosterRow
+                    key={p.id}
+                    player={p}
+                    dispatch={dispatch}
+                    positions={category.positions}
+                    disableRemove={disableRemove}
+                    onRemoveRequest={onRemoveRequest}
+                  />
+                ))}
+              </ul>
+
+              {canAdd && (
+                <div
+                  className="sticky bottom-4 z-10 flex justify-center"
+                  style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+                >
+                  <button
+                    type="button"
+                    onClick={onAdd}
+                    className="min-h-11 rounded-sm border border-pine-800 bg-white px-5 font-display text-[13px] font-semibold text-pine-800 shadow-md transition-colors hover:bg-chalk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine-600/40"
+                  >
+                    + Add participant
+                  </button>
+                </div>
+              )}
+            </>
           )}
 
-          <div className="mt-2 border-t border-line pt-5">
+          <div className="mt-6 border-t border-line pt-5">
             <button
               type="button"
               onClick={onContinue}
