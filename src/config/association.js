@@ -20,9 +20,9 @@ export const association = {
   axis: 'Niger Axis',
 
   // ── Fill these in ────────────────────────────────────────────────
-  email: '',          // e.g. 'jccnigeraxis@gmail.com'
-  phonePrimary: '',   // e.g. '08105171625'
-  phoneSecondary: '',
+  email: 'Lukmanagullah@gmail.com',
+  phonePrimary: '+2348105171625',
+  phoneSecondary: '+2348165553940',
   address: '',        // e.g. 'JCC Secretariat, Minna, Niger State'
 
   socials: {

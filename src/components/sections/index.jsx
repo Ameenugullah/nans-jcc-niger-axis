@@ -249,6 +249,7 @@ export function Contact() {
   const rows = [
     { label: 'Email', value: association.email, href: (v) => `mailto:${v}` },
     { label: 'Phone', value: association.phonePrimary, href: (v) => `tel:${v}` },
+    { label: 'Alt. phone', value: association.phoneSecondary, href: (v) => `tel:${v}` },
     { label: 'Office', value: association.address },
   ]
   return (

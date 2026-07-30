@@ -19,14 +19,14 @@ export const competition = {
   sports: 'Football, Basketball, Sack race',
 
   // ── Fill these in ────────────────────────────────────────────────
-  registrationOpens: '',      // e.g. '1 September 2026'
-  registrationDeadline: '',   // e.g. '30 September 2026'
-  openingDate: '',            // e.g. '12 October 2026'
-  closingDate: '',
-  venue: '',                  // e.g. 'Bosso Campus Stadium, Minna'
-  hostInstitution: '',
-  format: '',                 // e.g. 'Group stage into knockout'
-  institutionCap: '',         // e.g. '16 institutions'
+  registrationOpens: '31 July 2026',
+  registrationDeadline: '5 August 2026',
+  openingDate: '17 August 2026',
+  closingDate: '22 August 2026',
+  venue: 'Abdulkadir Kure University',
+  hostInstitution: 'Abdulkadir Kure University & Federal University of Technology Minna',
+  format: 'Nil',
+  institutionCap: '10',
   entryFee: 'NGN 45,200 per institution',
 }
 
@@ -74,8 +74,12 @@ export const overviewFacts = [
   { label: 'State', value: 'Niger State, Nigeria' },
   { label: 'Format', value: competition.format },
   { label: 'Venue', value: competition.venue },
-  { label: 'Opening date', value: competition.openingDate },
+  { label: 'Host institution', value: competition.hostInstitution },
+  { label: 'Institution cap', value: competition.institutionCap },
+  { label: 'Registration opens', value: competition.registrationOpens },
   { label: 'Registration closes', value: competition.registrationDeadline },
+  { label: 'Opening date', value: competition.openingDate },
+  { label: 'Closing date', value: competition.closingDate },
   { label: 'Entry fee', value: competition.entryFee },
 ]
 
