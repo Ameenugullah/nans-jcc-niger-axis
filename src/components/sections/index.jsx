@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import {
   competition,
+  buildOverviewFacts,
   eligibility,
-  overviewFacts,
   registrationSteps,
 } from '../../config/competition'
 import { association, founders, isTBC } from '../../config/association'
+import { usePublicSettings } from '../../hooks/usePublicSettings'
 import { Button, Card, Container, Pending, PitchRule, SectionHeader } from '../ui'
 
 /* ---------------------------------------------------------------- About */
@@ -90,6 +91,8 @@ export function About() {
 /* ------------------------------------------------------------- Overview */
 
 export function CompetitionOverview() {
+  const { competition: liveCompetition } = usePublicSettings()
+  const overviewFacts = buildOverviewFacts(liveCompetition)
   return (
     <section className="bg-chalk py-20 sm:py-24">
       <Container>

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { categories, competition } from '../config/competition'
+import { categories } from '../config/competition'
 import { supabase } from '../lib/supabaseClient'
+import { usePublicSettings } from '../hooks/usePublicSettings'
 import {
   clearActiveRef,
   clearDraft,
@@ -111,6 +112,7 @@ function buildProblemMessage(category, players) {
 
 export default function Register() {
   const navigate = useNavigate()
+  const { competition } = usePublicSettings()
 
   const [phase, setPhase] = useState('payment')
   const [paymentRef, setPaymentRef] = useState(null)

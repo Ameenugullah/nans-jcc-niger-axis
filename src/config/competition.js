@@ -67,21 +67,29 @@ export const categories = [
   },
 ]
 
-/** Cards on the competition overview. Empty values render as a dash. */
-export const overviewFacts = [
-  { label: 'Festival', value: competition.title },
-  { label: 'Sports', value: competition.sports },
-  { label: 'State', value: 'Niger State, Nigeria' },
-  { label: 'Format', value: competition.format },
-  { label: 'Venue', value: competition.venue },
-  { label: 'Host institution', value: competition.hostInstitution },
-  { label: 'Institution cap', value: competition.institutionCap },
-  { label: 'Registration opens', value: competition.registrationOpens },
-  { label: 'Registration closes', value: competition.registrationDeadline },
-  { label: 'Opening date', value: competition.openingDate },
-  { label: 'Closing date', value: competition.closingDate },
-  { label: 'Entry fee', value: competition.entryFee },
-]
+/**
+ * Cards on the competition overview. Empty values render as a dash.
+ *
+ * Takes a competition-shaped object rather than closing over the constant
+ * above so callers can pass a version merged with live values from the
+ * public `settings` table (see src/hooks/usePublicSettings.js) — only
+ * registrationOpens, registrationDeadline, openingDate, closingDate, venue
+ * and entryFee are ever backed by that table; everything else here always
+ * comes from this file.
+ */
+export function buildOverviewFacts(comp) {
+  return [
+    { label: 'Festival', value: comp.title },
+    { label: 'Sports', value: comp.sports },
+    { label: 'State', value: 'Niger State, Nigeria' },
+    { label: 'Venue', value: comp.venue },
+    { label: 'Registration opens', value: comp.registrationOpens },
+    { label: 'Registration closes', value: comp.registrationDeadline },
+    { label: 'Opening date', value: comp.openingDate },
+    { label: 'Closing date', value: comp.closingDate },
+    { label: 'Entry fee', value: comp.entryFee },
+  ]
+}
 
 /**
  * Eligibility criteria.
